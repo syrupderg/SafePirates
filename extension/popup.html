@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
   <title>Safe Pirates</title>
   <style>
     :root { color-scheme: light dark; }
@@ -24,6 +25,12 @@
     p { margin: 12px 0 0; opacity: .75; }
     .error { margin: 0; opacity: 1; color: light-dark(#b00020, #ff8a80); }
     small { opacity: .75; }
+
+    /* On phones the popup fills the screen and is used by touch. */
+    .android body { width: auto; font-size: 16px; }
+    .android :is(label, select, button, input[type="password"]) { min-height: 44px; }
+    .android input[type="checkbox"] { width: 22px; height: 22px; }
+    .android .region { padding-left: 30px; }
   </style>
 </head>
 <body>

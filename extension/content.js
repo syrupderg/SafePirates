@@ -20,6 +20,7 @@ let taggedSlugs = []; // From the site's own "Adult" tag.
 let enabled = false; // Until the saved settings have loaded.
 let filters = DEFAULT_FILTERS;
 let region = DEFAULT_REGION;
+let checkedLinks = new WeakSet(); // Skipped by later scans of the same page.
 let blockedSlugs = new Set([...BUILT_IN_SLUGS, ...lists.adult]);
 
 function applySettings() {
@@ -39,6 +40,7 @@ function applySettings() {
   for (const el of document.querySelectorAll(`.${HIDDEN_CLASS}`)) {
     el.classList.remove(HIDDEN_CLASS);
   }
+  checkedLinks = new WeakSet();
   scan();
   redirectIfBlocked();
 }
@@ -84,6 +86,8 @@ function scan() {
     }
   }
   for (const link of document.querySelectorAll("a[href]")) {
+    if (checkedLinks.has(link)) continue;
+    checkedLinks.add(link);
     if (isBlockedLink(link)) containerOf(link).classList.add(HIDDEN_CLASS);
   }
   // "Upcoming repacks" is plain text, one "⇢ Title" span per game.
@@ -210,6 +214,7 @@ new MutationObserver(() => {
 }).observe(root, { childList: true, subtree: true });
 
 document.addEventListener("DOMContentLoaded", () => {
+  checkedLinks = new WeakSet(); // Some were checked before their text had loaded.
   scan();
   redirectIfBlocked();
 });

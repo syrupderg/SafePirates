@@ -1,6 +1,6 @@
 // Looks up every repack on IGDB and GOG, then writes the filter lists and store
-// links twice: into the extension as its built-in copy, and to data/data.json,
-// which installed extensions download. GitHub Actions runs this daily.
+// links into the extension as its built-in copy. GitHub Actions runs this daily
+// and also writes data/data.json, which installed extensions download.
 // Usage: node tools/update-igdb.mjs   (reads the key from ../.env)
 import { execFileSync } from "node:child_process";
 import { mkdirSync, rmSync, writeFileSync } from "node:fs";
@@ -53,10 +53,12 @@ async function fetchRepacks() {
     while (next <= total) posts.push(...(await (await page(next++)).json()));
   };
   await Promise.all([worker(), worker(), worker(), worker()]);
-  return posts.map((post) => ({
-    slug: new URL(post.link).pathname.split("/").filter(Boolean).at(-1),
-    title: decode(post.title.rendered),
-  }));
+  return posts
+    .map((post) => ({
+      slug: new URL(post.link).pathname.split("/").filter(Boolean).at(-1),
+      title: decode(post.title.rendered),
+    }))
+    .filter(({ slug }) => /^[\w%-]+$/.test(slug));
 }
 
 // ---- Matching titles to IGDB ----
@@ -79,7 +81,15 @@ export function candidates({ slug, title }) {
     .replace(/\s*\([^)]*\)\s*$/, "");
   const edition = "(?:edition|bundle|collection|pack|cut)";
   const names = [name];
-  for (const part of name.split(/\s+\/\s+/)) {
+  const parts = name.split(/\s+\/\s+/);
+  // "Fatal Frame / Project Zero: Maiden of Black Water": the subtitle belongs to
+  // both names. The first name alone can be a different game, so it goes last.
+  const subtitle = parts.at(-1).match(/:\s.*$/)?.[0];
+  if (subtitle && !parts[0].includes(":")) {
+    parts.push(parts[0]);
+    parts[0] += subtitle;
+  }
+  for (const part of parts) {
     names.push(
       part,
       part.replace(new RegExp(`\\s*(?::|\\s[–-])\\s[^:–]*\\b${edition}\\s*$`, "i"), "")
@@ -315,6 +325,10 @@ function gogFlags(repack, igdbFlags, igdbGames, gogGames) {
 
 const SEARCH = "?"; // Tells the extension to link to a search instead.
 
+// The extension rejects the whole file if any link has other characters
+// (checkData in background.js), so such a game is searched for instead.
+const linkSlug = (slug) => (/^[\w-]+$/.test(slug) ? slug : SEARCH);
+
 // The one IGDB game a repack is, or SEARCH if several share its name.
 function identify(repack, games) {
   const found = candidates(repack)
@@ -341,8 +355,8 @@ function linksFor(repack, igdbGames, gogGames) {
     .find(Boolean);
   const gog = linked ?? candidates(repack).map((name) => gogGames.get(name)).find(Boolean);
 
-  const igdb = game ? (game.slug === repack.slug ? "" : game.slug) : SEARCH;
-  return `${igdb}|${gog?.slug ?? ""}`;
+  const igdb = game ? (game.slug === repack.slug ? "" : linkSlug(game.slug)) : SEARCH;
+  return `${igdb}|${gog ? linkSlug(gog.slug) : ""}`;
 }
 
 // ---- Main ----
@@ -403,11 +417,14 @@ async function main() {
     );
   write("igdb.js", "BUILT_IN_LISTS", { date, lists });
   write("game-links.js", "BUILT_IN_LINKS", { date, links: sortedLinks });
-  mkdirSync(join(ROOT, "data"), { recursive: true });
-  writeFileSync(
-    join(ROOT, "data/data.json"),
-    JSON.stringify({ date, lists, links: sortedLinks }, null, 1) + "\n"
-  );
+  // Only on GitHub, so that local runs don't conflict with its daily commits.
+  if (process.env.CI) {
+    mkdirSync(join(ROOT, "data"), { recursive: true });
+    writeFileSync(
+      join(ROOT, "data/data.json"),
+      JSON.stringify({ date, lists, links: sortedLinks }, null, 1) + "\n"
+    );
+  }
   const xpi = join(ROOT, "dist/safe-pirates.xpi");
   mkdirSync(dirname(xpi), { recursive: true });
   rmSync(xpi, { force: true });

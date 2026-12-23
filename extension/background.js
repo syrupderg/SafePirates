@@ -16,7 +16,7 @@ function checkData({ date, lists, links }) {
     Object.keys(lists.mature).length > 0 &&
     Object.values(lists.mature).every((regions) => /^[A-Za-z ]+$/.test(regions)) &&
     Object.keys(links).length > 0 &&
-    Object.values(links).every((link) => /^(?:[\w-]*|\?)\|(?:\w*|\?)$/.test(link));
+    Object.values(links).every((link) => /^(?:[\w-]*|\?)\|(?:[\w-]*|\?)$/.test(link));
   if (!valid) throw new Error("the file is not valid");
 }
 
@@ -69,10 +69,13 @@ async function warnIfFake({ tabId, frameId, url }, loadReplace) {
 
   const { blockFakes } = await browser.storage.local.get({ blockFakes: true });
   if (!blockFakes) return;
-  await browser.tabs.update(tabId, {
-    url: browser.runtime.getURL(`warning.html#${encodeURIComponent(hostname)}`),
-    loadReplace,
-  });
+  const warning = browser.runtime.getURL(`warning.html#${encodeURIComponent(hostname)}`);
+  try {
+    await browser.tabs.update(tabId, { url: warning, loadReplace });
+  } catch {
+    // Firefox for Android does not know loadReplace and rejects the call.
+    await browser.tabs.update(tabId, { url: warning });
+  }
 }
 
 const webPages = { url: [{ schemes: ["http", "https"] }] };

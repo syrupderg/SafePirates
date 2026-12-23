@@ -110,6 +110,9 @@ $("remove-password").addEventListener("click", async () => {
 
 // ---- Start ----
 
+browser.runtime.getPlatformInfo().then(({ os }) => {
+  document.documentElement.classList.toggle("android", os === "android");
+});
 $("version").textContent = `Version ${browser.runtime.getManifest().version}`;
 
 browser.storage.local
