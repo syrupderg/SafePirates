@@ -1,0 +1,11 @@
+[
+  {
+    "id": 1,
+    "action": { "type": "block" },
+    "condition": {
+      "regexFilter": "^https?://([^/@]*@)?[^/@]*(fit-?girl[^/@]*(repack|game|torrent|crack|download|pirate)|(repack|game|torrent|crack|download|pirate)[^/@]*fit-?girl)[^/@]*/",
+      "excludedRequestDomains": ["fitgirl-repacks.site", "disqus.com"],
+      "resourceTypes": ["main_frame"]
+    }
+  }
+]

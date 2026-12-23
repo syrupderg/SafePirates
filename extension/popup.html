@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Safe Pirates</title>
+  <style>
+    :root { color-scheme: light dark; }
+    [hidden] { display: none !important; }
+    body { width: 290px; margin: 0; padding: 16px; font: 14px system-ui, sans-serif; }
+    h1 { margin: 0 0 12px; font-size: 16px; }
+    fieldset { margin: 12px 0 0; padding: 12px 0 0; border: 0; border-top: 1px solid #8886; }
+    fieldset:disabled { opacity: .5; }
+    legend { float: left; margin-bottom: 8px; padding: 0; font-weight: 600; }
+    fieldset label { clear: both; padding: 4px 0; }
+    label { display: flex; align-items: center; gap: 8px; cursor: pointer; }
+    .region { padding-left: 26px; cursor: default; }
+    select { flex: 1; min-width: 0; font: inherit; }
+    input[type="checkbox"] { flex: none; width: 18px; height: 18px; margin: 0; accent-color: #24890d; }
+    form { display: grid; gap: 8px; }
+    form label { display: grid; gap: 4px; }
+    input[type="password"], button { box-sizing: border-box; padding: 6px 8px; font: inherit; }
+    .buttons { display: flex; gap: 8px; }
+    .section { margin-top: 12px; padding-top: 12px; border-top: 1px solid #8886; }
+    p { margin: 12px 0 0; opacity: .75; }
+    .error { margin: 0; opacity: 1; color: light-dark(#b00020, #ff8a80); }
+    small { opacity: .75; }
+  </style>
+</head>
+<body>
+  <h1>Safe Pirates</h1>
+
+  <form id="unlock" hidden>
+    <label>Enter the password to change settings
+      <input type="password" id="unlock-password" autocomplete="off" required>
+    </label>
+    <p class="error" id="unlock-error" role="alert" hidden></p>
+    <button>Unlock</button>
+  </form>
+
+  <div id="settings" hidden>
+    <label><input type="checkbox" id="enabled"> Hide games</label>
+    <fieldset id="filters">
+      <legend>What to hide</legend>
+      <label><input type="checkbox" name="adult"> Adult games</label>
+      <label><input type="checkbox" name="sexual"> Sexual content</label>
+      <label><input type="checkbox" name="nudity"> Nudity</label>
+      <label><input type="checkbox" name="gore"> Gore and extreme violence</label>
+      <label><input type="checkbox" name="mature"> <span id="mature-label"></span></label>
+      <label class="region">Ratings from <select id="region"></select></label>
+    </fieldset>
+
+    <label class="section"><input type="checkbox" id="block-fakes"> Block fake FitGirl sites</label>
+
+    <div id="password-area" class="section">
+      <div class="buttons" id="password-buttons">
+        <button type="button" id="set-password"></button>
+        <button type="button" id="remove-password">Remove password</button>
+      </div>
+      <form id="new-password-form" hidden>
+        <label>New password
+          <input type="password" id="new-password" autocomplete="off" required>
+        </label>
+        <label>Repeat password
+          <input type="password" id="repeat-password" autocomplete="off" required>
+        </label>
+        <p class="error" id="new-password-error" role="alert" hidden></p>
+        <div class="buttons">
+          <button>Save password</button>
+          <button type="button" id="cancel-password">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <p id="status" role="status"></p>
+  <p><small>Game data from <a href="https://www.igdb.com/" target="_blank">IGDB.com</a> and <a href="https://www.gog.com/" target="_blank">GOG.com</a></small></p>
+  <script src="filters.js"></script>
+  <script src="password.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

@@ -1,0 +1,21 @@
+.safe-pirates-links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.entry-header .safe-pirates-links a {
+  padding: 4px 10px;
+  border: 1px solid currentColor;
+  border-radius: 4px;
+  color: #24890d;
+  text-decoration: none;
+}
+
+.entry-header .safe-pirates-links a:hover,
+.entry-header .safe-pirates-links a:focus-visible {
+  border-color: #24890d;
+  background: #24890d;
+  color: #fff;
+}

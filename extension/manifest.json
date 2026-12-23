@@ -1,0 +1,43 @@
+{
+  "manifest_version": 2,
+  "name": "Safe Pirates",
+  "version": "1.9.0",
+  "description": "Hides NSFW and other unwanted games on fitgirl-repacks.site, blocks fake versions of it, and links games to IGDB and GOG.",
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "safe-pirates@extension",
+      "strict_min_version": "140.0",
+      "data_collection_permissions": { "required": ["none"] }
+    }
+  },
+  "icons": { "48": "icons/icon.svg", "96": "icons/icon.svg" },
+  "permissions": ["storage", "webNavigation", "declarativeNetRequest"],
+  "declarative_net_request": {
+    "rule_resources": [
+      { "id": "fakes", "enabled": true, "path": "fake-rules.json" }
+    ]
+  },
+  "background": {
+    "scripts": ["fakes.js", "background.js"],
+    "persistent": false
+  },
+  "content_scripts": [
+    {
+      "matches": ["https://fitgirl-repacks.site/*"],
+      "css": ["hide.css"],
+      "js": ["filters.js", "blocklist.js", "igdb.js", "content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": ["https://fitgirl-repacks.site/*"],
+      "css": ["links.css"],
+      "js": ["game-links.js", "links.js"],
+      "run_at": "document_end"
+    }
+  ],
+  "browser_action": {
+    "default_title": "Safe Pirates",
+    "default_icon": "icons/icon.svg",
+    "default_popup": "popup.html"
+  }
+}

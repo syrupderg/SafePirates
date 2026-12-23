@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width">
+  <title>Fake site blocked</title>
+  <link rel="icon" href="icons/icon.svg">
+  <style>
+    :root { color-scheme: light dark; }
+    body { max-width: 520px; margin: 15vh auto 0; padding: 24px; font: 16px/1.5 system-ui, sans-serif; }
+    img { width: 64px; }
+    h1 { margin: 16px 0 8px; font-size: 28px; line-height: 1.2; }
+    #host { font-weight: 600; overflow-wrap: anywhere; }
+    .buttons { display: flex; flex-wrap: wrap; gap: 12px; margin: 24px 0; }
+    .buttons > * { padding: 10px 16px; border: 1px solid #24890d; border-radius: 6px; background: none; color: inherit; font: inherit; text-decoration: none; cursor: pointer; }
+    .buttons > a { background: #1f750b; color: #fff; }
+    small { opacity: .75; }
+  </style>
+</head>
+<body>
+  <img src="icons/icon.svg" alt="">
+  <h1>Fake FitGirl site blocked</h1>
+  <p><span id="host"></span> uses the FitGirl Repacks name, but it isn't the official site. Fake sites can spread malware or steal your information.</p>
+  <p>The only official site is <strong>fitgirl-repacks.site</strong>.</p>
+  <div class="buttons">
+    <a href="https://fitgirl-repacks.site/">Go to the official site</a>
+    <button type="button" id="back">Go back</button>
+  </div>
+  <small>Blocked by mistake? Turn off “Block fake FitGirl sites” from the Safe Pirates toolbar button.</small>
+  <script src="warning.js"></script>
+</body>
+</html>

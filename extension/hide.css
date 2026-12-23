@@ -1,0 +1,5 @@
+/* Applied before the page renders, so tagged posts never flash on screen. */
+html:not(.safe-pirates-off):not(.safe-pirates-adult-off) article.tag-adult,
+html:not(.safe-pirates-off) .safe-pirates-hidden {
+  display: none !important;
+}
