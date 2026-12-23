@@ -110,6 +110,8 @@ $("remove-password").addEventListener("click", async () => {
 
 // ---- Start ----
 
+$("version").textContent = `Version ${browser.runtime.getManifest().version}`;
+
 browser.storage.local
   .get({ enabled: true, filters: {}, region: DEFAULT_REGION, blockFakes: true, lock: null })
   .then((saved) => {

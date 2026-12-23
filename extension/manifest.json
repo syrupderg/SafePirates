@@ -1,12 +1,13 @@
 {
   "manifest_version": 2,
   "name": "Safe Pirates",
-  "version": "1.9.0",
+  "version": "1.10.0",
   "description": "Hides NSFW and other unwanted games on fitgirl-repacks.site, blocks fake versions of it, and links games to IGDB and GOG.",
   "browser_specific_settings": {
     "gecko": {
       "id": "safe-pirates@extension",
       "strict_min_version": "140.0",
+      "update_url": "https://github.com/syrupderg/SafePirates/releases/latest/download/updates.json",
       "data_collection_permissions": { "required": ["none"] }
     }
   },

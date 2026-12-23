@@ -1,0 +1,68 @@
+name: Release
+
+# Raising "version" in extension/manifest.json on main signs that version with
+# Mozilla and publishes it as a GitHub release.
+on:
+  push:
+    branches: [main]
+    paths: [extension/manifest.json]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency: release
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check whether this version is new
+        id: check
+        run: |
+          version=$(jq -r .version extension/manifest.json)
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+          if gh release view "v$version" > /dev/null 2>&1; then
+            echo "Version $version is already released, so there is nothing to do."
+          else
+            echo "new=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Sign with Mozilla
+        if: steps.check.outputs.new
+        env:
+          WEB_EXT_API_KEY: ${{ secrets.AMO_API_KEY }}
+          WEB_EXT_API_SECRET: ${{ secrets.AMO_API_SECRET }}
+        run: |
+          if [ -z "$WEB_EXT_API_KEY" ] || [ -z "$WEB_EXT_API_SECRET" ]; then
+            echo "::error::Add the AMO_API_KEY and AMO_API_SECRET secrets first."
+            exit 1
+          fi
+          npx --yes web-ext@10.10.0 sign --channel unlisted \
+            --source-dir extension --artifacts-dir signed --approval-timeout 1200000
+
+      - name: Publish the release
+        if: steps.check.outputs.new
+        env:
+          VERSION: ${{ steps.check.outputs.version }}
+        run: |
+          mkdir release
+          mv signed/*.xpi release/safe-pirates.xpi
+          # Installed copies read updates.json to find new versions.
+          jq -n \
+            --arg id "$(jq -r .browser_specific_settings.gecko.id extension/manifest.json)" \
+            --arg version "$VERSION" \
+            --arg link "https://github.com/$GITHUB_REPOSITORY/releases/download/v$VERSION/safe-pirates.xpi" \
+            --arg hash "sha256:$(sha256sum release/safe-pirates.xpi | cut -d ' ' -f 1)" \
+            '{addons: {($id): {updates: [{version: $version, update_link: $link, update_hash: $hash}]}}}' \
+            > release/updates.json
+          gh release create "v$VERSION" release/* \
+            --target "$GITHUB_SHA" --title "Safe Pirates $VERSION" --generate-notes
