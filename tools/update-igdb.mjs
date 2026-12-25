@@ -117,6 +117,11 @@ async function logIn() {
   return { "Client-ID": id, Authorization: `Bearer ${token}` };
 }
 
+const GAME_FIELDS =
+  "fields slug,platforms,themes,keywords.name,websites.url,total_rating_count,age_ratings.organization.name," +
+  "age_ratings.rating_category.rating," +
+  "age_ratings.rating_content_descriptions.description;";
+
 async function fetchGames(slugs, headers) {
   // Same-named games get "--1", "--2" suffixes on IGDB.
   const wanted = slugs.flatMap((slug) => [slug, `${slug}--1`, `${slug}--2`]);
@@ -126,11 +131,7 @@ async function fetchGames(slugs, headers) {
     const response = await request(IGDB, {
       method: "POST",
       headers,
-      body:
-        "fields slug,platforms,themes,keywords.name,websites.url,total_rating_count,age_ratings.organization.name," +
-        "age_ratings.rating_category.rating," +
-        "age_ratings.rating_content_descriptions.description;" +
-        `where slug = (${list}); limit 500;`,
+      body: `${GAME_FIELDS} where slug = (${list}); limit 500;`,
     });
     for (const game of await response.json()) games.set(game.slug, game);
     await sleep(300); // IGDB allows 4 requests a second.
@@ -266,6 +267,29 @@ function flagsFor(repack, games) {
   return result;
 }
 
+// Slugs of every PC game on IGDB that some filter could hide, repack or not.
+async function fetchFlaggedSlugs(headers) {
+  const keywords = [...new Set(Object.values(KEYWORDS).flat())].map((k) => `"${k}"`).join(",");
+  const slugs = new Set();
+  for (let last = 0; ; ) {
+    const response = await request(IGDB, {
+      method: "POST",
+      headers,
+      body:
+        `${GAME_FIELDS} where id > ${last} & platforms = (${PC}) & ` +
+        `(themes = (${EROTIC}) | age_ratings != null | keywords.name = (${keywords}));` +
+        "sort id asc; limit 500;",
+    });
+    const games = await response.json();
+    if (!games.length) return [...slugs];
+    for (const game of games) {
+      if (classify(game).size) slugs.add(game.slug.replace(/--\d+$/, ""));
+    }
+    last = games.at(-1).id;
+    await sleep(300);
+  }
+}
+
 // ---- GOG's store tags ----
 
 // GOG's "nsfw" is also on games like Postal 4, and "violent" on Tomb Raider, so
@@ -359,6 +383,38 @@ function linksFor(repack, igdbGames, gogGames) {
   return `${igdb}|${gog ? linkSlug(gog.slug) : ""}`;
 }
 
+// ---- Lists ----
+
+// How sites/1337x.js looks a game up. Sites differ on hyphens, "&"/"and" and
+// "III"/"3".
+const ROMAN = ["ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"]; // From 2.
+const nameKey = (slug) =>
+  slug
+    .split("-")
+    .filter((word) => word !== "and")
+    .map((word) => (ROMAN.includes(word) ? ROMAN.indexOf(word) + 2 : word))
+    .join("");
+
+const emptyLists = () => ({ adult: [], sexual: [], nudity: [], gore: [], mature: {} });
+
+function addToLists(lists, key, flags) {
+  const regions = [];
+  for (const flag of flags) {
+    if (flag.startsWith("mature:")) regions.push(flag.slice("mature:".length));
+    else lists[flag].push(key);
+  }
+  if (regions.length) lists.mature[key] = regions.join(" ");
+}
+
+// A fixed order keeps the daily changes small.
+const sortKeys = (object) =>
+  Object.fromEntries(Object.entries(object).sort(([a], [b]) => (a < b ? -1 : 1)));
+
+function sortLists(lists) {
+  for (const list of Object.values(lists)) if (Array.isArray(list)) list.sort();
+  lists.mature = sortKeys(lists.mature);
+}
+
 // ---- Main ----
 
 async function main() {
@@ -380,8 +436,14 @@ async function main() {
     }),
   ]);
 
-  const lists = { adult: [], sexual: [], nudity: [], gore: [], mature: {} };
+  const lists = emptyLists();
   const links = {};
+  const nameFlags = new Map(); // For sites that don't use FitGirl's addresses.
+  const addName = (slug, flags) => {
+    const key = nameKey(slug);
+    if (!/^[a-z0-9]+$/.test(key)) return;
+    nameFlags.set(key, new Set([...(nameFlags.get(key) ?? []), ...flags]));
+  };
   let matched = 0;
   for (const repack of repacks) {
     links[repack.slug] = linksFor(repack, games, gogGames);
@@ -391,21 +453,29 @@ async function main() {
       ...(igdbFlags ?? []),
       ...gogFlags(repack, igdbFlags, games, gogGames),
     ]);
-    const regions = [];
-    for (const flag of flags) {
-      if (flag.startsWith("mature:")) regions.push(flag.slice("mature:".length));
-      else lists[flag].push(repack.slug);
-    }
-    if (regions.length) lists.mature[repack.slug] = regions.join(" ");
+    addToLists(lists, repack.slug, flags);
+    // Only the whole name: "Fatal Frame" alone can be a different game.
+    addName(candidates(repack)[0], flags);
   }
   if (matched < repacks.length * 0.8) {
     throw new Error(`Only ${matched} of ${repacks.length} matched, so the old lists were kept.`);
   }
-  for (const list of Object.values(lists)) if (Array.isArray(list)) list.sort();
-  // A fixed order keeps the daily changes small.
-  const sortKeys = (object) =>
-    Object.fromEntries(Object.entries(object).sort(([a], [b]) => (a < b ? -1 : 1)));
-  lists.mature = sortKeys(lists.mature);
+
+  console.log("Looking up all other games…");
+  const flagged = new Set(await fetchFlaggedSlugs(headers));
+  for (const [name, { flags }] of gogGames) if (flags.length) flagged.add(name);
+  // Again by name, to include harmless games that share it.
+  const namesakes = await fetchGames([...flagged], headers);
+  for (const slug of flagged) {
+    const game = { slug, title: slug };
+    const igdbFlags = flagsFor(game, namesakes);
+    addName(slug, [...(igdbFlags ?? []), ...gogFlags(game, igdbFlags, namesakes, gogGames)]);
+  }
+  const names = emptyLists();
+  for (const [key, flags] of nameFlags) addToLists(names, key, flags);
+
+  sortLists(lists);
+  sortLists(names);
   const sortedLinks = sortKeys(links);
   const date = new Date().toISOString();
 
@@ -416,13 +486,14 @@ async function main() {
         `const ${name} = ${JSON.stringify(data, null, 1)};\n`
     );
   write("igdb.js", "BUILT_IN_LISTS", { date, lists });
+  write("names.js", "BUILT_IN_NAMES", { date, lists: names });
   write("game-links.js", "BUILT_IN_LINKS", { date, links: sortedLinks });
   // Only on GitHub, so that local runs don't conflict with its daily commits.
   if (process.env.CI) {
     mkdirSync(join(ROOT, "data"), { recursive: true });
     writeFileSync(
       join(ROOT, "data/data.json"),
-      JSON.stringify({ date, lists, links: sortedLinks }, null, 1) + "\n"
+      JSON.stringify({ date, lists, names, links: sortedLinks }, null, 1) + "\n"
     );
   }
   const xpi = join(ROOT, "dist/safe-pirates.xpi");
@@ -432,6 +503,10 @@ async function main() {
 
   console.log(`Matched ${matched} of ${repacks.length} on IGDB.`);
   for (const [flag, list] of Object.entries(lists)) {
+    console.log(`  ${flag}: ${Object.keys(list).length}`);
+  }
+  console.log("Games by name:");
+  for (const [flag, list] of Object.entries(names)) {
     console.log(`  ${flag}: ${Object.keys(list).length}`);
   }
   const onGog = Object.values(links).filter((link) => /\|\w/.test(link)).length;

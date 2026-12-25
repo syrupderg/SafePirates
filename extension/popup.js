@@ -19,7 +19,7 @@ async function showStatus() {
     $("status").textContent = `${count} hidden on this page.`;
   } catch {
     // No content script in this tab.
-    $("status").textContent = "Works on fitgirl-repacks.site.";
+    $("status").textContent = "Works on fitgirl-repacks.site and 1337x.";
   }
 }
 

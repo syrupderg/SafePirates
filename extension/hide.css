@@ -1,5 +1,16 @@
 /* Applied before the page renders, so tagged posts never flash on screen. */
 html:not(.safe-pirates-off):not(.safe-pirates-adult-off) article.tag-adult,
-html:not(.safe-pirates-off) .safe-pirates-hidden {
+html:not(.safe-pirates-off) .safe-pirates-hidden,
+/* The site puts a donation banner after each post. */
+html:not(.safe-pirates-off) article.safe-pirates-hidden + style + div:has(.donatebutton) {
   display: none !important;
+}
+
+.safe-pirates-notice {
+  max-width: 474px;
+  margin: 48px auto;
+  padding: 24px;
+  border: 1px solid #24890d;
+  border-radius: 7px;
+  text-align: center;
 }

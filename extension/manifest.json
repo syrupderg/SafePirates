@@ -1,8 +1,8 @@
 {
   "manifest_version": 2,
   "name": "Safe Pirates",
-  "version": "1.11.0",
-  "description": "Hides NSFW and other unwanted games on fitgirl-repacks.site, blocks fake versions of it, and links games to IGDB and GOG.",
+  "version": "1.13.0",
+  "description": "Hides NSFW and other unwanted games on fitgirl-repacks.site and 1337x, blocks fake FitGirl sites, and links games to IGDB and GOG.",
   "browser_specific_settings": {
     "gecko": {
       "id": "safe-pirates@extension",
@@ -27,7 +27,20 @@
     {
       "matches": ["https://fitgirl-repacks.site/*"],
       "css": ["hide.css"],
-      "js": ["filters.js", "blocklist.js", "igdb.js", "content.js"],
+      "js": ["filters.js", "blocklist.js", "igdb.js", "sites/fitgirl.js", "content.js"],
+      "run_at": "document_start"
+    },
+    {
+      "matches": [
+        "https://*.1337x.to/*",
+        "https://*.1337x.st/*",
+        "https://*.x1337x.cc/*",
+        "https://*.x1337x.ws/*",
+        "https://*.x1337x.eu/*",
+        "https://*.x1337x.se/*"
+      ],
+      "css": ["hide.css", "sites/1337x.css"],
+      "js": ["filters.js", "blocklist.js", "names.js", "sites/1337x.js", "content.js"],
       "run_at": "document_start"
     },
     {

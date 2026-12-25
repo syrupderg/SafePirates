@@ -8,13 +8,17 @@ const LIST_NAMES = ["adult", "sexual", "nudity", "gore"];
 
 const isSlug = (value) => typeof value === "string" && /^[\w%-]+$/.test(value);
 
+const areLists = (lists) =>
+  LIST_NAMES.every((name) => lists[name].length > 0 && lists[name].every(isSlug)) &&
+  Object.keys(lists.mature).length > 0 &&
+  Object.values(lists.mature).every((regions) => /^[A-Za-z ]+$/.test(regions));
+
 // Never let a broken or tampered file replace lists that work.
-function checkData({ date, lists, links }) {
+function checkData({ date, lists, names, links }) {
   const valid =
     !Number.isNaN(Date.parse(date)) &&
-    LIST_NAMES.every((name) => lists[name].length > 0 && lists[name].every(isSlug)) &&
-    Object.keys(lists.mature).length > 0 &&
-    Object.values(lists.mature).every((regions) => /^[A-Za-z ]+$/.test(regions)) &&
+    areLists(lists) &&
+    areLists(names) &&
     Object.keys(links).length > 0 &&
     Object.values(links).every((link) => /^(?:[\w-]*|\?)\|(?:[\w-]*|\?)$/.test(link));
   if (!valid) throw new Error("the file is not valid");
@@ -30,9 +34,10 @@ async function refreshData() {
     if (!response.ok) throw new Error(`HTTP ${response.status}`);
     const data = await response.json();
     checkData(data);
-    const { date, lists, links } = data;
+    const { date, lists, names, links } = data;
     await browser.storage.local.set({
-      newLists: { date, lists },
+      newLists: { date, lists }, // By FitGirl address.
+      newNames: { date, lists: names }, // By game name, for other sites.
       newLinks: { date, links },
       nextDataCheck: Date.now() + 24 * HOUR_MS,
     });
@@ -42,7 +47,7 @@ async function refreshData() {
   }
 }
 
-// Sent by content.js, so GitHub is only contacted when FitGirl's site is open.
+// Sent by content.js, so GitHub is only contacted while a supported site is open.
 browser.runtime.onMessage.addListener((message) => {
   if (message !== "refresh-data") return;
   refreshing ??= refreshData().finally(() => (refreshing = null));
