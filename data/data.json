@@ -1,5 +1,5 @@
 {
- "date": "2026-12-24T12:36:25.435Z",
+ "date": "2026-12-25T12:22:54.287Z",
  "lists": {
   "adult": [
    "ai-shoujo",
@@ -3812,7 +3812,7 @@
   "aviano": "|",
   "avium": "|",
   "avowed": "avowed-premium-edition|",
-  "awaken-astral-blade": "|awaken_astral_blade_deluxe_edition",
+  "awaken-astral-blade": "awaken-astral-blade-deluxe-edition|awaken_astral_blade_deluxe_edition",
   "away-the-survival-series": "|",
   "axiom-of-maria": "?|",
   "axiom-verge-2": "|",
@@ -7532,6 +7532,7 @@
   "nour-play-with-your-food": "|",
   "nova-antarctica": "|",
   "nova-hearts": "|",
+  "novus-orbis": "|",
   "now-testing-407": "|",
   "nowhere-near": "|",
   "nuclear-epoch": "|",
